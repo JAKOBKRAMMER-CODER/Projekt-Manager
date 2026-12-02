@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meine Projekte</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#f5f4f0;--surface:#fff;--text:#1c1c1e;--muted:#6e6e73;--border:#e3e1da;--accent:#3b5bdb;--accent-text:#fff;--danger:#c92a2a;--warn:#b35c00;--chip:#eceae3;--radius:12px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16161a;--surface:#212126;--text:#f2f2f4;--muted:#9d9da6;--border:#34343b;--accent:#748ffc;--accent-text:#0d0d12;--danger:#ff7070;--warn:#ffb457;--chip:#2c2c33;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16161a;--surface:#212126;--text:#f2f2f4;--muted:#9d9da6;--border:#34343b;--accent:#748ffc;--accent-text:#0d0d12;--danger:#ff7070;--warn:#ffb457;--chip:#2c2c33;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+h1{font-size:24px;margin:0}
+.tabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar[hidden]{display:none}
+input,select,textarea{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;min-width:0;width:100%}
+textarea{min-height:70px;resize:vertical}
+button{font:inherit;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+button.primary{background:var(--accent);color:var(--accent-text);border-color:transparent;font-weight:600}
+button.ghost{border-color:transparent;background:transparent;color:var(--muted);padding:6px 8px}
+button.danger{color:var(--danger)}
+button.tab[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:transparent;font-weight:600}
+#status{font-size:13px;color:var(--warn);min-height:18px;margin-bottom:8px}
+#who{font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.stack{display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:8px;text-align:left;white-space:normal;color:var(--text)}
+.card:hover{border-color:var(--accent)}
+.card h3{margin:0;font-size:17px}
+.meta{color:var(--muted);font-size:13px}
+.desc{color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0;white-space:pre-wrap}
+.badge{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--chip);width:fit-content}
+.counts{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:auto}
+.empty{color:var(--muted);padding:30px;text-align:center;grid-column:1/-1}
+.einkauf-group{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:12px}
+.einkauf-group h3{margin:0 0 6px;font-size:16px}
+.line{display:flex;flex-direction:row;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--border);font-weight:400;color:var(--text);cursor:pointer}
+.line:first-of-type{border-top:0}
+.line input{width:auto}
+.line .name{flex:1}
+.line .price{color:var(--muted);font-variant-numeric:tabular-nums}
+.sum{font-weight:600;margin:4px 0 12px}
+.hint{font-size:13px;color:var(--muted)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;z-index:10}
+.overlay[hidden]{display:none}
+.modal{background:var(--surface);border-radius:14px;width:100%;max-width:820px;padding:20px;border:1px solid var(--border);margin:auto 0}
+.modal h2{margin:18px 0 6px;font-size:17px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form .full{grid-column:1/-1}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.mhead,.mrow{display:grid;grid-template-columns:2fr 1fr 1.2fr 0.9fr 34px;gap:6px;align-items:center}
+.mhead{font-size:12px;color:var(--muted);margin-bottom:4px}
+.mrow{margin-bottom:6px}
+.actions{display:flex;justify-content:space-between;gap:8px;margin-top:18px;flex-wrap:wrap}
+.actions div{display:flex;gap:8px}
+#mmsg{font-size:13px;color:var(--warn);min-height:18px;margin-top:8px}
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login[hidden]{display:none}
+.login-box{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px}
+.login-box h1{margin:0 0 6px}
+.login-box input{margin-top:8px}
+#lmsg{color:var(--warn);font-size:13px;min-height:18px;margin-top:8px}
+@media (max-width:600px){.form{grid-template-columns:1fr}.mhead{display:none}.mrow{grid-template-columns:1fr 1fr;padding:8px 0;border-top:1px solid var(--border)}.mrow .mdel{justify-self:end}}
+</style>
+</head>
+<body>
+
+<div id="login" class="login">
+  <div class="login-box">
+    <h1>Meine Projekte</h1>
+    <p class="hint" style="margin:0 0 8px">Bitte mit Name und Passwort anmelden.</p>
+    <input id="lu" placeholder="Name: Jakob, Laura oder Christoph" autocomplete="username">
+    <input id="lp" type="password" placeholder="Passwort" autocomplete="current-password">
+    <button class="primary" id="login-btn" type="button" style="width:100%;margin-top:12px">Anmelden</button>
+    <div id="lmsg"></div>
+  </div>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <header>
+    <h1>Meine Projekte</h1>
+    <div class="tabs">
+      <button class="tab" data-v="liste" aria-pressed="true" type="button">Projekte</button>
+      <button class="tab" data-v="einkauf" aria-pressed="false" type="button">Einkaufsliste</button>
+      <span id="who"></span>
+      <button id="logout" type="button">Abmelden</button>
+    </div>
+  </header>
+  <div class="toolbar" id="toolbar">
+    <input id="search" type="search" placeholder="Suchen nach Name, Kategorie, Beschreibung …" style="flex:1;min-width:180px">
+    <select id="filter" style="width:auto">
+      <option value="alle">Alle Status</option>
+      <option value="idee">Idee</option>
+      <option value="aktiv">In Arbeit</option>
+      <option value="pausiert">Pausiert</option>
+      <option value="fertig">Fertig</option>
+    </select>
+    <button class="primary" id="new" type="button">+ Neues Projekt</button>
+  </div>
+  <div id="status">Lade Projekte …</div>
+  <div id="grid" class="grid"></div>
+</div>
+
+<div id="overlay" class="overlay" hidden>
+  <div id="modal" class="modal" role="dialog" aria-modal="true"></div>
+</div>
+
+<script>
+/* ===== KONFIGURATION: hier eure Supabase-Werte eintragen ===== */
+const SUPABASE_URL = 'https://DEIN-PROJEKT.supabase.co';
+const SUPABASE_ANON_KEY = 'DEIN-ANON-KEY';
+
+/* ===== Benutzer: Prüf-Hashes = SHA-256("name:passwort") ===== */
+const USERS = {
+  jakob: 'ce3eb781cd49c01f21e9faf15c373bb62d876d2b7756b267c7cd273ecc1e257e',
+  laura: '0dead4fa5ad429ab163d0924fbc0cf705356ebe468f27ea14efcec2a102e6162',
+  christoph: '057c480db3331336b15a9a34edb0b9f39072b51d6ee5bbbce82e744242fb00fe'
+};
+const NAMES = {jakob:'Jakob', laura:'Laura', christoph:'Christoph'};
+
+const STATUS = {idee:'Idee', aktiv:'In Arbeit', pausiert:'Pausiert', fertig:'Fertig'};
+const ITEM = {kaufen:'Zu kaufen', bestellt:'Bestellt', vorhanden:'Vorhanden'};
+const eur = new Intl.NumberFormat('de-DE', {style:'currency', currency:'EUR'});
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36);
+const clone = o => JSON.parse(JSON.stringify(o));
+
+function h(tag, props, ...kids){
+  const n = document.createElement(tag);
+  props = props || {};
+  for (const [k,v] of Object.entries(props)){
+    if (v === undefined || v === null || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (k === 'value' || k === 'checked') continue;
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()){
+    if (c === null || c === undefined || c === false) continue;
+    n.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  if (props.value !== undefined && props.value !== null) n.value = props.value;
+  if ('checked' in props) n.checked = !!props.checked;
+  return n;
+}
+
+let sb = null;
+let projects = new Map();
+let view = 'liste';
+let draft = null;
+let delArmed = false;
+
+function setStatus(t){ $('#status').textContent = t; }
+function setMsg(t){ const m = document.getElementById('mmsg'); if (m) m.textContent = t; }
+
+/* ===== Datenzugriff (Supabase) ===== */
+async function loadAll(){
+  const {data, error} = await sb.from('projekte').select('id,data');
+  if (error){ setStatus('Laden fehlgeschlagen: ' + error.message); return; }
+  projects = new Map(data.map(r => [r.id, r.data]));
+  setStatus('');
+  render();
+}
+
+async function store(id, data){
+  data.updatedAt = Date.now();
+  const {error} = await sb.from('projekte').upsert({id, data, updated_at: data.updatedAt});
+  if (error) throw new Error(error.message);
+}
+
+async function removeProject(id){
+  const {error} = await sb.from('projekte').delete().eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+async function connect(){
+  if (SUPABASE_URL.includes('DEIN-PROJEKT') || SUPABASE_ANON_KEY.includes('DEIN-ANON-KEY')){
+    setStatus('Supabase ist noch nicht konfiguriert (URL und Schlüssel in der Datei eintragen).');
+    return;
+  }
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  await loadAll();
+  sb.channel('projekte-live')
+    .on('postgres_changes', {event:'*', schema:'public', table:'projekte'}, () => loadAll())
+    .subscribe();
+}
+
+/* ===== Anzeige ===== */
+function sortedEntries(){
+  return [...projects.entries()].sort((a,b) => (a[1].name||'').localeCompare(b[1].name||'', 'de'));
+}
+
+function render(){
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === view)));
+  $('#toolbar').hidden = view !== 'liste';
+  if (view === 'liste') renderList(); else renderEinkauf();
+}
+
+function renderList(){
+  const grid = $('#grid');
+  grid.className = 'grid';
+  const q = $('#search').value.trim().toLowerCase();
+  const sf = $('#filter').value;
+  const list = sortedEntries()
+    .filter(([,p]) => sf === 'alle' || p.status === sf)
+    .filter(([,p]) => !q || [p.name, p.kategorie, p.beschreibung].join(' ').toLowerCase().includes(q));
+  grid.replaceChildren();
+  if (!list.length){
+    grid.append(h('p', {class:'empty'}, projects.size ? 'Keine Treffer.' : 'Noch keine Projekte – lege oben das erste an.'));
+    return;
+  }
+  for (const [id, p] of list){
+    const mat = p.material || [];
+    const kaufen = mat.filter(m => m.status === 'kaufen').length;
+    const bestellt = mat.filter(m => m.status === 'bestellt').length;
+    grid.append(h('button', {class:'card', type:'button', onclick:() => openDraft(id)},
+      h('span', {class:'badge'}, STATUS[p.status] || 'Idee'),
+      h('h3', null, p.name || 'Ohne Namen'),
+      p.kategorie ? h('div', {class:'meta'}, p.kategorie) : null,
+      p.beschreibung ? h('p', {class:'desc'}, p.beschreibung) : null,
+      h('div', {class:'counts'},
+        h('span', null, mat.length + ' Material'),
+        kaufen ? h('span', {style:'color:var(--warn)'}, kaufen + ' zu kaufen') : null,
+        bestellt ? h('span', null, bestellt + ' bestellt') : null)
+    ));
+  }
+}
+
+function renderEinkauf(){
+  const grid = $('#grid');
+  grid.className = 'stack';
+  let sum = 0, count = 0;
+  const groups = [];
+  for (const [id, p] of sortedEntries()){
+    const items = (p.material || []).filter(m => m.status === 'kaufen' || m.status === 'bestellt');
+    if (!items.length) continue;
+    groups.push(h('div', {class:'einkauf-group'},
+      h('h3', null, p.name || 'Ohne Namen'),
+      ...items.map(m => {
+        if (m.status === 'kaufen'){ sum += Number(m.preis) || 0; count++; }
+        return h('label', {class:'line'},
+          h('input', {type:'checkbox', checked:false, onchange:e => markItem(id, m.id, e.target.checked)}),
+          h('span', {class:'name'}, (m.menge ? m.menge + ' × ' : '') + (m.name || '')),
+          m.status === 'bestellt' ? h('span', {class:'hint'}, 'bestellt') : null,
+          m.preis ? h('span', {class:'price'}, eur.format(Number(m.preis))) : null);
+      })
+    ));
+  }
+  grid.replaceChildren(
+    h('p', {class:'sum'}, count
+      ? 'Noch zu kaufen: ' + count + ' Artikel · ca. ' + eur.format(sum)
+      : 'Alles da – nichts auf der Einkaufsliste.'),
+    ...groups
+  );
+}
+
+async function markItem(pid, mid, got){
+  const p = clone(projects.get(pid));
+  const it = (p.material || []).find(m => m.id === mid);
+  if (!it) return;
+  it.status = got ? 'vorhanden' : 'kaufen';
+  try { await store(pid, p); await loadAll(); }
+  catch (e){ setStatus('Speichern fehlgeschlagen: ' + e.message); }
+}
+
+/* ===== Bearbeiten ===== */
+function openDraft(id){
+  const src = id ? clone(projects.get(id)) : {};
+  draft = {
+    id: id || uid(),
+    isNew: !id,
+    name: src.name || '',
+    kategorie: src.kategorie || '',
+    status: src.status || 'idee',
+    beschreibung: src.beschreibung || '',
+    notizen: src.notizen || '',
+    material: (src.material || []).map(m => ({...m}))
+  };
+  delArmed = false;
+  $('#overlay').hidden = false;
+  renderModal();
+  if (draft.isNew) $('#modal input')?.focus();
+}
+
+function closeModal(){
+  draft = null;
+  $('#modal').replaceChildren();
+  $('#overlay').hidden = true;
+}
+
+function renderModal(){
+  const d = draft;
+  const m = h('div', {id:'modal-inner'},
+    h('h2', null, d.isNew ? 'Neues Projekt' : 'Projekt bearbeiten'),
+    h('div', {class:'form'},
+      h('label', {class:'full'}, 'Name',
+        h('input', {value:d.name, placeholder:'z. B. Autonomes Lambo', oninput:e => d.name = e.target.value})),
+      h('label', null, 'Kategorie',
+        h('input', {value:d.kategorie, placeholder:'z. B. Robotik, Software', oninput:e => d.kategorie = e.target.value})),
+      h('label', null, 'Status',
+        h('select', {value:d.status, onchange:e => d.status = e.target.value},
+          ...Object.entries(STATUS).map(([k,v]) => h('option', {value:k}, v)))),
+      h('label', {class:'full'}, 'Beschreibung',
+        h('textarea', {value:d.beschreibung, oninput:e => d.beschreibung = e.target.value})),
+      h('label', {class:'full'}, 'Notizen',
+        h('textarea', {value:d.notizen, oninput:e => d.notizen = e.target.value}))
+    ),
+    h('h2', null, 'Material & Einkaufsliste'),
+    h('p', {class:'hint', style:'margin:0 0 8px'}, 'Status „Zu kaufen“ erscheint automatisch auf der Einkaufsliste.'),
+    h('div', {class:'mhead'}, h('span', null, 'Bezeichnung'), h('span', null, 'Menge'), h('span', null, 'Status'), h('span', null, 'Preis €'), h('span')),
+    ...d.material.map((it, i) => h('div', {class:'mrow'},
+      h('input', {value:it.name || '', placeholder:'Bezeichnung', oninput:e => it.name = e.target.value}),
+      h('input', {value:it.menge || '', placeholder:'z. B. 2', oninput:e => it.menge = e.target.value}),
+      h('select', {value:it.status, onchange:e => it.status = e.target.value},
+        ...Object.entries(ITEM).map(([k,v]) => h('option', {value:k}, v))),
+      h('input', {type:'number', step:'0.01', min:'0', value:it.preis ?? '', placeholder:'€', oninput:e => it.preis = e.target.value === '' ? '' : Number(e.target.value)}),
+      h('button', {class:'ghost danger mdel', type:'button', title:'Entfernen', onclick:() => { d.material.splice(i, 1); renderModal(); }}, '✕')
+    )),
+    h('div', {style:'margin-top:8px'},
+      h('button', {type:'button', onclick:() => { d.material.push({id:uid(), name:'', menge:'', status:'kaufen', preis:''}); renderModal(); }}, '+ Material hinzufügen')),
+    h('div', {id:'mmsg'}),
+    h('div', {class:'actions'},
+      d.isNew ? h('span') : h('button', {class:'danger', type:'button', onclick:onDelete}, 'Projekt löschen'),
+      h('div', null,
+        h('button', {type:'button', onclick:closeModal}, 'Abbrechen'),
+        h('button', {class:'primary', type:'button', onclick:saveDraft}, 'Speichern'))
+    )
+  );
+  $('#modal').replaceChildren(m);
+}
+
+async function onDelete(e){
+  if (!delArmed){
+    delArmed = true;
+    e.currentTarget.textContent = 'Wirklich löschen?';
+    return;
+  }
+  try {
+    await removeProject(draft.id);
+    closeModal();
+    await loadAll();
+  } catch (err){ setMsg('Löschen fehlgeschlagen: ' + err.message); }
+}
+
+async function saveDraft(){
+  const d = draft;
+  if (!d.name.trim()){ setMsg('Bitte einen Namen eingeben.'); return; }
+  const prev = projects.get(d.id);
+  const data = {
+    name: d.name.trim(),
+    kategorie: d.kategorie.trim(),
+    status: d.status,
+    beschreibung: d.beschreibung,
+    notizen: d.notizen,
+    material: d.material
+      .filter(m => (m.name || '').trim())
+      .map(m => ({
+        id: m.id,
+        name: m.name.trim(),
+        menge: m.menge || '',
+        status: m.status,
+        preis: m.preis === '' || m.preis == null ? null : Number(m.preis)
+      })),
+    createdAt: prev ? (prev.createdAt || Date.now()) : Date.now()
+  };
+  try {
+    await store(d.id, data);
+    closeModal();
+    await loadAll();
+  } catch (e){ setMsg('Speichern fehlgeschlagen: ' + e.message); }
+}
+
+/* ===== Login ===== */
+async function sha256(s){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+async function doLogin(){
+  const u = $('#lu').value.trim().toLowerCase();
+  const p = $('#lp').value;
+  let ok = false;
+  try { ok = !!USERS[u] && (await sha256(u + ':' + p)) === USERS[u]; } catch (e) { ok = false; }
+  if (!ok){
+    $('#lmsg').textContent = 'Name oder Passwort falsch.';
+    $('#lp').value = '';
+    return;
+  }
+  $('#lmsg').textContent = '';
+  $('#lp').value = '';
+  $('#login').hidden = true;
+  $('#app').hidden = false;
+  $('#who').textContent = 'Angemeldet als ' + NAMES[u];
+  render();
+  connect();
+}
+
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => { view = b.dataset.v; render(); }));
+$('#search').addEventListener('input', render);
+$('#filter').addEventListener('change', render);
+$('#new').addEventListener('click', () => openDraft(null));
+$('#overlay').addEventListener('click', e => { if (e.target === $('#overlay')) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && draft) closeModal(); });
+$('#login-btn').addEventListener('click', doLogin);
+$('#lp').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+$('#lu').addEventListener('keydown', e => { if (e.key === 'Enter') $('#lp').focus(); });
+$('#logout').addEventListener('click', () => location.reload());
+$('#lu').focus();
+</script>
+</body>
+</html>
